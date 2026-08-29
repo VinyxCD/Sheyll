@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sheyll Offical IDE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: monospace; display: flex; height: 100vh; background: #121212; color: #fff; }
+        #editor { width: 50%; height: 100%; padding: 15px; background: #1e1e1e; color: #00ff66; border: none; border-right: 2px solid #333; font-size: 14px; outline: none; resize: none; }
+        #panel { width: 50%; display: flex; flex-direction: column; background: #000; }
+        #toolbar { padding: 10px; background: #252526; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
+        button { background: #0e639c; color: white; border: none; padding: 8px 16px; font-weight: bold; cursor: pointer; border-radius: 3px; }
+        button:hover { background: #1177bb; }
+        #screen { flex-grow: 1; padding: 20px; overflow-y: auto; background: #000; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+        
+        /* Rendered Elements Stack Vertically */
+        .sheyll-line { font-size: 16px; font-family: monospace; word-break: break-all; }
+        .sheyll-square { width: 60px; height: 60px; background-color: #007bff; display: block; flex-shrink: 0; }
+        .sheyll-installer-box { border: 2px solid #444; padding: 15px; background: #181818; border-radius: 6px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
+        .sheyll-installer-btn { background: #28a745; padding: 6px 12px; border: none; color: white; cursor: pointer; align-self: flex-start; }
+        
+        /* Explicit Fault Banners */
+        .fault-banner { border: 2px solid #ff0033; background: #330000; color: #ff6666; padding: 15px; font-weight: bold; width: 100%; border-radius: 4px; }
+        .danger-banner { border: 2px solid #ffaa00; background: #332200; color: #ffcc00; padding: 15px; font-weight: bold; width: 100%; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <textarea id="editor" spellcheck="false" placeholder="Paste your Sheyll code here..."></textarea>
+    
+    <div id="panel">
+        <div id="toolbar">
+            <button onclick="runSheyll()">Run Sheyll Code</button>
+            <span id="log" style="color: #888; font-size: 12px;">Ready</span>
+        </div>
+        <div id="screen"></div>
+    </div>
+
+    <script id="sheyll-interpreter-core">
+        // Core System Verification Key
+        const ENGINE_CORE_SIGNATURE = "SHEYLL_CORE_V1";
+
+        function runSheyll() {
+            const screen = document.getElementById('screen');
+            const log = document.getElementById('log');
+            const editor = document.getElementById('editor');
+            
+            screen.innerHTML = ''; 
+
+            // 1. SYSTEM FAULT: Check if essential IDE components/scripts were deleted or corrupted
+            const coreScript = document.getElementById('sheyll-interpreter-core');
+            if (!coreScript || !coreScript.innerText.includes(ENGINE_CORE_SIGNATURE) || !screen || !editor) {
+                const faultEl = document.createElement('div');
+                faultEl.className = 'fault-banner';
+                faultEl.innerText = '[SYSTEM FAULT]: IDE Corrupted! Critical system components or runtime scripts have been modified or deleted.';
+                if (screen) screen.appendChild(faultEl);
+                if (log) log.innerText = 'Execution Failed: IDE Corrupted';
+                return;
+            }
+
+            const rawCode = editor.value;
+            let renderCount = 0;
+            let registeredShapes = {};
+            let currentInstallerContainer = null;
+
+            // 2. CODER FAULT: Security Scanner for malicious or dangerous patterns
+            const dangerKeywords = ['virus', 'malware', 'exploit', 'override', 'format_system', 'inject', 'delete_root'];
+            const hasDangerKeyword = dangerKeywords.some(keyword => rawCode.toLowerCase().includes(keyword));
+
+            if (hasDangerKeyword) {
+                const faultEl = document.createElement('div');
+                faultEl.className = 'danger-banner';
+                faultEl.innerText = '[CODER FAULT]: Security Threat Detected! Code execution blocked due to malicious patterns or virus threats.';
+                screen.appendChild(faultEl);
+                log.innerText = 'Execution Blocked: Coder Fault';
+                return;
+            }
+
+            const lines = rawCode.split('\n');
+
+            lines.forEach(rawLine => {
+                let line = rawLine.trim();
+                if (!line) return;
+
+                // Render Raw Text
+                if (line.includes('Text:-')) {
+                    let extracted = line.split("Text:-")[1];
+                    if (extracted) {
+                        extracted = extracted.replace(/^['"]/, '').replace(/_/g, ' '); 
+                        const el = document.createElement('div');
+                        el.className = 'sheyll-line';
+                        el.innerText = extracted;
+                        screen.appendChild(el); // Appends under previous items
+                        renderCount++;
+                    }
+                }
+
+                // Render Formatted Text
+                else if (line.includes('pstine=') && !line.includes('grphsid=')) {
+                    let text = '';
+                    let font = 'monospace';
+                    let color = 'white';
+
+                    const textParts = line.split("pstine=");
+                    if (textParts[1]) {
+                        text = textParts[1].split("'")[1] || textParts[1].split("'")[0] || '';
+                    }
+
+                    if (line.includes('font=')) {
+                        const fontPart = line.split('font=')[1];
+                        if (fontPart) font = fontPart.split('-')[0].replace(/[^a-zA-Z]/g, '');
+                    }
+
+                    if (line.includes('color=')) {
+                        const colorPart = line.split('color=')[1];
+                        if (colorPart) color = colorPart.split(/[^a-zA-Z]/)[0];
+                    }
+
+                    if (text) {
+                        const el = document.createElement('div');
+                        el.className = 'sheyll-line';
+                        el.innerText = text.replace(/_/g, ' ');
+                        el.style.color = color;
+                        el.style.fontFamily = font === 'comicsansms' ? 'Comic Sans MS, cursive' : font;
+                        screen.appendChild(el); // Appends under previous items
+                        renderCount++;
+                    }
+                }
+
+                // Graphics Registration
+                if (line.includes('Graphics-shapeis')) {
+                    const shapeMatch = line.match(/Graphics-shapeis\s+([a-zA-Z0-9]+)/i);
+                    const idMatch = line.match(/grphsid=["']?([^"'\s]+)/i);
+                    if (shapeMatch && idMatch) {
+                        registeredShapes[idMatch[1]] = shapeMatch[1];
+                    }
+                }
+
+                // Graphics Rendering
+                if (line.includes('pstine=grphsid=') || line.includes('grphsid=')) {
+                    const idMatch = line.match(/grphsid=["']?([^"'\s]+)/i);
+                    if (idMatch && registeredShapes[idMatch[1]]) {
+                        const shapeType = registeredShapes[idMatch[1]];
+                        const shapeEl = document.createElement('div');
+                        
+                        if (shapeType.toLowerCase() === 'square') {
+                            shapeEl.className = 'sheyll-square';
+                        }
+                        
+                        screen.appendChild(shapeEl); // Appends under previous items
+                        renderCount++;
+                    }
+                }
+
+                // Installer Setup
+                if (line.includes('/installerfile=add')) {
+                    currentInstallerContainer = document.createElement('div');
+                    currentInstallerContainer.className = 'sheyll-installer-box';
+                    screen.appendChild(currentInstallerContainer);
+                    renderCount++;
+                }
+
+                if (line.includes('textadditionheader') && currentInstallerContainer) {
+                    const headerText = line.split('textadditionheader')[1].replace(/[^a-zA-Z0-9\s]/g, '').trim();
+                    const h2 = document.createElement('h2');
+                    h2.innerText = headerText;
+                    currentInstallerContainer.appendChild(h2);
+                }
+
+                if (line.includes('subtitle=') && currentInstallerContainer) {
+                    const subText = line.split('subtitle=')[1].replace(/["']/g, '').trim();
+                    const p = document.createElement('p');
+                    p.innerText = subText;
+                    p.style.color = '#aaa';
+                    currentInstallerContainer.appendChild(p);
+                }
+
+                if (line.includes('installfilebtn=') && currentInstallerContainer) {
+                    const btnText = line.split('installfilebtn=')[1].replace(/["']/g, '').trim();
+                    const btn = document.createElement('button');
+                    btn.className = 'sheyll-installer-btn';
+                    btn.innerText = btnText;
+                    currentInstallerContainer.appendChild(btn);
+                }
+            });
+
+            log.innerText = `Rendered ${renderCount} elements`;
+        }
+    </script>
+</body>
+</html>
